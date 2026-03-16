@@ -20,23 +20,28 @@
           aarch64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
           armv7l-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         };
+        deepfilternetSrcHash = "sha256-5bYbfO1kmduNm9YV5niaaPvRIDRmPt4QOX7eKpK+sWY=";
+        deepfilternetCargoHash = "sha256-I0hY2WmaHu/HKQJHyZp0C6wIi0++w5dFeExVMyhInJY=";
 
         deepfilternet-bin = pkgs.callPackage ./pkgs/deepfilternet-bin.nix {
           inherit deepfilternetVersion deepfilternetHashes;
         };
+        deepfilternet = pkgs.callPackage ./pkgs/deepfilternet.nix {
+          inherit deepfilternetVersion deepfilternetSrcHash deepfilternetCargoHash;
+        };
       in {
         packages = {
-          inherit deepfilternet-bin;
-          default = deepfilternet-bin;
+          inherit deepfilternet deepfilternet-bin;
+          default = deepfilternet;
         };
 
         apps.default = {
           type = "app";
-          program = "${deepfilternet-bin}/bin/deep-filter";
+          program = "${deepfilternet}/bin/deep-filter";
         };
 
         devShells.default = pkgs.mkShell {
-          packages = [ deepfilternet-bin ];
+          packages = [ deepfilternet deepfilternet-bin ];
         };
       }
     );

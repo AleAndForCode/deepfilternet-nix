@@ -4,18 +4,19 @@
 
 ## Motivation
 
-[DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) is currently easiest to consume on Nix via repackaged upstream release binaries.
-This repository exists as an intermediate step in DeepFilterNet nixification:
+[DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) can be packaged on Nix both from sources and from upstream precompiled assets.
+This repository exists as a practical step in DeepFilterNet nixification:
 - provide reusable flake packages now;
 - keep packaging logic separated and ready to migrate into nixpkgs layout later;
-- prepare for a pure source-based Nix build in a next step.
+- keep a precompiled fallback package where useful.
 
 ## What This Is
 
-`deepfilternet-nix` is currently a flake with one package:
+`deepfilternet-nix` is currently a flake with two packages:
+- `deepfilternet`: pure source build of the Rust `deep-filter` CLI from upstream GitHub sources;
 - `deepfilternet-bin`: precompiled DeepFilterNet release asset from GitHub.
 
-This is **not** a pure source build yet. The package wraps upstream binaries for Linux execution.
+The default package is `deepfilternet` (source build).
 
 Current packaged DeepFilterNet version in this repository:
 - `0.5.6`
@@ -33,26 +34,26 @@ Current packaged DeepFilterNet version in this repository:
     system = "x86_64-linux";
     pkgs = import nixpkgs { inherit system; };
   in {
-    packages.${system}.default = deepfilternet-nix.packages.${system}.deepfilternet-bin;
+    packages.${system}.default = deepfilternet-nix.packages.${system}.deepfilternet;
   };
 }
 ```
 
-### Install package from this flake
-
-```bash
-nix profile install github:AleAndForCode/deepfilternet-nix#deepfilternet-bin
-```
-
-### Run DeepFilterNet directly
+### Run DeepFilterNet directly (source build, default app)
 
 ```bash
 nix run github:AleAndForCode/deepfilternet-nix
 ```
 
+### Run precompiled binary package
+
+```bash
+nix run github:AleAndForCode/deepfilternet-nix#deepfilternet-bin
+```
+
 ### Dev shell
 
-Use the flake dev shell for local testing:
+Use the flake dev shell for local testing of both packages:
 
 ```bash
 nix develop
@@ -63,7 +64,12 @@ Inside the shell, this tool is available:
 
 ## Use a Different DeepFilterNet Version (Override)
 
-The package is parameterized by:
+Source package parameters:
+- `deepfilternetVersion`
+- `deepfilternetSrcHash`
+- `deepfilternetCargoHash`
+
+Binary package parameters:
 - `deepfilternetVersion`
 - `deepfilternetHashes` (per-system fixed-output hashes)
 
@@ -76,13 +82,10 @@ Example override from another flake:
   outputs = { self, nixpkgs, deepfilternet-nix, ... }:
   let
     system = "x86_64-linux";
-    custom = deepfilternet-nix.packages.${system}.deepfilternet-bin.override {
+    custom = deepfilternet-nix.packages.${system}.deepfilternet.override {
       deepfilternetVersion = "0.5.6";
-      deepfilternetHashes = {
-        x86_64-linux = "sha256-REPLACE_WITH_REAL_HASH";
-        aarch64-linux = "sha256-REPLACE_WITH_REAL_HASH";
-        armv7l-linux = "sha256-REPLACE_WITH_REAL_HASH";
-      };
+      deepfilternetSrcHash = "sha256-REPLACE_WITH_REAL_HASH";
+      deepfilternetCargoHash = "sha256-REPLACE_WITH_REAL_HASH";
     });
   in {
     packages.${system}.default = custom;
@@ -90,11 +93,8 @@ Example override from another flake:
 }
 ```
 
-Tip: use a fake hash first (for example `sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=`), run a build, then replace with the hash Nix reports.
-
 ## Project Goals
 
-1. Submit `deepfilternet-bin` to nixpkgs with proper nixpkgs layout and review quality.
-2. Add a fully pure Nix package built from DeepFilterNet sources (no precompiled upstream binaries).
+Submit `deepfilternet` to nixpkgs with proper nixpkgs layout and review quality.
 
-Until then, this repository serves as the intermediate project for DeepFilterNet nixification.
+This repository serves as the DeepFilterNet nixification workspace.
